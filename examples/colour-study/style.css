@@ -1,0 +1,41 @@
+:root {
+  --ink: #242720;
+  --paper: #f7f5ef;
+  --colour: #556947;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 62rem; padding: 1.5rem clamp(1.25rem, 5vw, 3rem); }
+header { padding-bottom: .85rem; border-bottom: 1px solid var(--ink); font-weight: 650; }
+h1 { margin: clamp(2rem, 6vw, 4.5rem) 0 1.5rem; font: 500 clamp(2.75rem, 7vw, 5.5rem)/1 Georgia, serif; letter-spacing: -.05em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 32%); gap: clamp(1.5rem, 4vw, 3rem); }
+figure { margin: 0; }
+.sample { background: var(--colour); height: clamp(12rem, 40vw, 22rem); position: relative; }
+.tints {
+  position: absolute; inset: auto 0 0; height: 24%;
+  background: linear-gradient(to right, color-mix(in srgb, var(--colour) 78%, white) 25%,
+    color-mix(in srgb, var(--colour) 56%, white) 25% 50%,
+    color-mix(in srgb, var(--colour) 34%, white) 50% 75%,
+    color-mix(in srgb, var(--colour) 12%, white) 75%);
+}
+figcaption { display: flex; align-items: baseline; justify-content: space-between; padding: .8rem 0; gap: .75rem; }
+figcaption strong { font: 500 1.75rem Georgia, serif; }
+code { font: .9rem ui-monospace, monospace; }
+fieldset { border: 0; padding: 0; margin: 0 0 2rem; }
+legend { padding: 0; margin-bottom: .85rem; font-weight: 600; }
+#palette { display: flex; flex-wrap: wrap; gap: .25rem; }
+#palette button { width: 2.75rem; height: 2.75rem; padding: .3rem; background: transparent; border: 2px solid transparent; border-radius: 50%; }
+#palette button::before { content: ''; display: block; height: 100%; background: var(--chip); border-radius: 50%; }
+#palette button[aria-pressed="true"] { border-color: var(--ink); }
+button { cursor: pointer; }
+button:focus-visible { outline: 3px solid #006cb4; outline-offset: 3px; }
+#send { background: var(--ink); color: white; border: 0; border-radius: .25rem; min-height: 3rem; padding: .6rem 1.1rem; font: inherit; font-weight: 600; }
+#send:disabled { opacity: .6; }
+#status { line-height: 1.5; margin: .75rem 0; min-height: 1.5em; }
+@media (max-width: 41rem) {
+  .workspace { grid-template-columns: 1fr; gap: 1.2rem; }
+  fieldset { margin-bottom: 1.2rem; }
+  #send { width: 100%; }
+}

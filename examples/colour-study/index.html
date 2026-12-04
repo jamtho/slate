@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colour study · Slate</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>Slate</header>
+  <main>
+    <h1>Colour study</h1>
+    <div class="workspace">
+      <figure>
+        <div class="sample" aria-hidden="true"><div class="tints"></div></div>
+        <figcaption><strong id="name">Moss</strong><code id="hex">#556947</code></figcaption>
+      </figure>
+      <section aria-label="Colour controls">
+        <fieldset id="choices" disabled>
+          <legend>Palette</legend>
+          <div id="palette"></div>
+        </fieldset>
+        <button id="send" disabled>Send colour to agent</button>
+        <p id="status" role="status"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
