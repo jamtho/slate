@@ -23,6 +23,8 @@ To revise the app, edit your source directory and run `python3 slate.py publish 
 
 For an example revision, publish `examples/colour-mix` while the colour study is open. It pairs Lapis and Clay, the first two colours sent from the original study. Adjusting the blend updates the shared state. **Send mix to agent** records the proportions and resulting sRGB colour in one event.
 
+To pin a submitted mix for comparison, set `lapisClayReference.clayPercent` in shared state to its percentage of Clay (0–100). When the page loads, it shows the pinned swatch beside the adjustable mix.
+
 ## Build an app
 
 Include an `index.html` at the root of your directory. Use normal relative or root-relative asset URLs. Slate adds a small same-origin reload script to HTML responses. Each publish replaces the entire file set in one transaction. If a publish fails, the previous app stays available. A revision reloads the document, so save any state the next revision should restore.

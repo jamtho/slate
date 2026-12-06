@@ -8,14 +8,18 @@ const statusLine = document.querySelector('#status');
 let state;
 let version;
 
-function render() {
-  const part = slider.valueAsNumber;
+function mixColour(part) {
   const channels = [1, 3, 5].map(offset => {
     const a = parseInt(lapis.slice(offset, offset + 2), 16);
     const b = parseInt(clay.slice(offset, offset + 2), 16);
     return Math.round((a * (100 - part) + b * part) / 100).toString(16).padStart(2, '0');
   });
-  const result = '#' + channels.join('').toUpperCase();
+  return '#' + channels.join('').toUpperCase();
+}
+
+function render() {
+  const part = slider.valueAsNumber;
+  const result = mixColour(part);
   hex.textContent = result;
   document.documentElement.style.setProperty('--mix', result);
   amounts.value = (100 - part) + '% Lapis · ' + part + '% Clay';
@@ -34,6 +38,15 @@ async function load() {
   version = response.headers.get('ETag');
   const part = state.lapisClay?.clayPercent;
   slider.value = Number.isInteger(part) && part >= 0 && part <= 100 ? part : 50;
+  const pinned = state.lapisClayReference?.clayPercent;
+  const hasReference = Number.isInteger(pinned) && pinned >= 0 && pinned <= 100;
+  document.querySelector('figure').classList.toggle('comparing', hasReference);
+  if (hasReference) {
+    const colour = mixColour(pinned);
+    document.documentElement.style.setProperty('--reference', colour);
+    document.querySelector('#reference-hex').textContent = colour;
+    document.querySelector('#reference-ratio').textContent = pinned + '% Clay';
+  }
   render();
 }
 

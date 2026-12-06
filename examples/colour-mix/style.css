@@ -15,13 +15,16 @@ h1 { margin: clamp(2rem, 6vw, 4.5rem) 0 1.6rem; font: 500 clamp(3rem, 8vw, 6rem)
 h1 i { font-weight: 400; }
 figure { margin: 0; }
 .swatches, figcaption { display: grid; grid-template-columns: 1fr 2fr 1fr; }
+figure:not(.comparing) .reference { display: none; }
+.comparing .swatches, .comparing figcaption { grid-template-columns: 4fr 6fr 6fr 4fr; }
+.swatches .reference { background: var(--reference); border-inline-end: 1px solid var(--paper); }
 .swatches { height: clamp(12rem, 37vw, 23rem); }
 .lapis { background: var(--lapis); }
 .mixture { background: var(--mix); }
 .clay { background: var(--clay); }
 figcaption { margin-top: .65rem; }
-figcaption span { display: grid; gap: .15rem; }
-figcaption span:nth-child(2) { text-align: center; }
+figcaption span { display: grid; align-content: start; gap: .15rem; text-align: center; }
+figcaption span:first-child { text-align: left; }
 figcaption span:last-child { text-align: right; }
 code, output { font: .85rem/1.5 ui-monospace, monospace; }
 code { color: #565651; }
