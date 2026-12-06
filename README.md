@@ -25,6 +25,8 @@ For an example revision, publish `examples/colour-mix` while the colour study is
 
 To pin a submitted mix for comparison, set `lapisClayReference.clayPercent` in shared state to its percentage of Clay (0–100). When the page loads, it shows the pinned swatch beside the adjustable mix.
 
+For a text-based example, publish `examples/passage-review`. Tap a passage to write a note. Drafts survive reloads in the same tab, including when a revision changes or removes the quoted passage. Sending creates a `document.note` event with the original wording, the note, and the document, passage, and note IDs. To use your own document, edit the article in `index.html`. Give each document a distinct `data-document` value and keep passage IDs stable as you revise the text.
+
 ## Build an app
 
 Include an `index.html` at the root of your directory. Use normal relative or root-relative asset URLs. Slate adds a small same-origin reload script to HTML responses. Each publish replaces the entire file set in one transaction. If a publish fails, the previous app stays available. A revision reloads the document, so save any state the next revision should restore.

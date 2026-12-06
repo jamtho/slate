@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When should a slate change? · Slate</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light; color: #242820; background: #f7f5ef; font: 1rem/1.5 "DM Sans", system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { max-width: 46rem; margin: auto; padding: 1.5rem clamp(1.25rem, 5vw, 3rem) 4rem; }
+    header { border-bottom: 1px solid; padding-bottom: .85rem; font-weight: 650; }
+    h1 { margin: 2.5rem 0 1.75rem; font: 500 clamp(2.75rem, 8vw, 4.75rem)/1.05 Georgia, serif; letter-spacing: -.045em; }
+    h2, h3 { margin: 0; font-size: 1.15rem; }
+    article > section, #earlier > section { border-top: 1px solid #c7c7bb; padding: 1.35rem 0; }
+    section > p, blockquote { margin: .65rem 0; font: 1.15rem/1.6 Georgia, serif; }
+    summary { width: fit-content; padding: .6rem 0; cursor: pointer; color: #30573e; font-weight: 650; }
+    form { background: #efefe6; padding: 1rem; border-inline-start: .2rem solid #486b51; }
+    label { display: grid; gap: .35rem; font-weight: 600; }
+    fieldset { border: 0; padding: 0; margin: 0; }
+    textarea { width: 100%; padding: .65rem; resize: vertical; font: inherit; background: #fffefa; color: inherit; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+    button { min-height: 2.75rem; padding: .5rem .85rem; font: inherit; border-radius: .25rem; cursor: pointer; }
+    button[type=submit] { background: #294d38; color: white; border: 1px solid #294d38; }
+    button[type=button] { background: transparent; color: inherit; border: 1px solid #aaa; }
+    button:disabled { opacity: .6; }
+    :focus-visible { outline: 3px solid #006cb4; outline-offset: 3px; }
+    .original { margin-bottom: 1rem; }
+    blockquote { padding-inline-start: .8rem; border-inline-start: 2px solid #908d80; overflow-wrap: anywhere; }
+    .status, #receipt { margin: .5rem 0 0; }
+    #earlier { margin-top: 2rem; }
+  </style>
+</head>
+<body>
+  <header>Slate</header>
+  <main>
+    <article data-document="slate-timing-notes">
+      <h1>When should a slate change?</h1>
+      <section id="comparison">
+        <h2>After a choice</h2>
+        <p>In the colour study, sending a blend gave the agent a reason to pin it. The next movement of the slider became a comparison with a particular choice the person had made.</p>
+      </section>
+      <section id="interruption">
+        <h2>During a thought</h2>
+        <p>A reader starts writing a note just as the agent revises a paragraph. The note can still be useful if it arrives with the words the reader was responding to.</p>
+      </section>
+      <section id="initiative">
+        <h2>Before a request</h2>
+        <p>An agent sees someone repeatedly adjusting a narrow range and opens a closer view. That might reveal a pattern. It might also interrupt someone who was checking how the slider felt.</p>
+      </section>
+    </article>
+    <aside id="earlier" hidden><h2>Drafts on removed passages</h2></aside>
+    <p id="receipt" role="status"></p>
+    <p id="storage-warning" hidden>This tab cannot save drafts across reloads.</p>
+  </main>
+  <template id="editor">
+    <details>
+      <summary>Comment on this passage</summary>
+      <form>
+        <div class="original" hidden>Wording when you started this note<blockquote></blockquote></div>
+        <fieldset>
+          <label>Your note<textarea rows="3" maxlength="8000" required></textarea></label>
+          <div class="actions">
+            <button type="submit" disabled>Send note</button>
+            <button type="button" disabled>Discard draft</button>
+          </div>
+        </fieldset>
+        <p class="status" role="status"></p>
+      </form>
+    </details>
+  </template>
+  <script>
+    const article = document.querySelector('article');
+    const documentId = article.dataset.document;
+    const documentTitle = article.querySelector('h1').textContent.trim();
+    const storageKey = 'slate.review.' + documentId;
+    const drafts = new Map();
+    const earlier = document.querySelector('#earlier');
+    const receipt = document.querySelector('#receipt');
+    const warning = document.querySelector('#storage-warning');
+
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
+      for (const draft of saved) {
+        if (draft && draft.documentId === documentId &&
+            ['passageId', 'heading', 'quote', 'note', 'documentTitle', 'noteId'].every(key => typeof draft[key] === 'string')) {
+          drafts.set(draft.passageId, draft);
+        }
+      }
+    } catch {
+      warning.hidden = false;
+    }
+
+    function saveDrafts() {
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify([...drafts.values()]));
+      } catch {
+        warning.hidden = false;
+      }
+    }
+
+    function addEditor(section, passageId, removed = false) {
+      const heading = section.querySelector('h2, h3').textContent.trim();
+      const quote = section.querySelector('p').textContent.trim();
+      const editor = document.querySelector('#editor').content.firstElementChild.cloneNode(true);
+      section.append(editor);
+      const form = editor.querySelector('form');
+      const fieldset = form.querySelector('fieldset');
+      const input = form.querySelector('textarea');
+      const send = form.querySelector('[type=submit]');
+      const discard = form.querySelector('[type=button]');
+      const status = form.querySelector('.status');
+      const original = form.querySelector('.original');
+
+      function updateControls() {
+        const draft = drafts.get(passageId);
+        send.disabled = !input.value.trim();
+        discard.disabled = !draft;
+        original.hidden = !draft || removed || (draft.quote === quote && draft.heading === heading);
+        if (!original.hidden) original.querySelector('blockquote').textContent = draft.heading + ' — ' + draft.quote;
+      }
+
+      const saved = drafts.get(passageId);
+      input.value = saved?.note || '';
+      editor.open = Boolean(saved);
+      updateControls();
+
+      input.addEventListener('input', () => {
+        if (input.value) {
+          const snapshot = drafts.get(passageId) || {
+            documentId, documentTitle, passageId, heading, quote, noteId: crypto.randomUUID(),
+          };
+          drafts.set(passageId, { ...snapshot, note: input.value });
+        } else {
+          drafts.delete(passageId);
+        }
+        status.textContent = '';
+        receipt.textContent = '';
+        updateControls();
+        saveDrafts();
+      });
+
+      function clearDraft() {
+        drafts.delete(passageId);
+        saveDrafts();
+        input.value = '';
+        updateControls();
+        if (removed) {
+          section.remove();
+          earlier.hidden = !earlier.querySelector('section');
+        }
+      }
+
+      discard.addEventListener('click', () => {
+        clearDraft();
+        receipt.textContent = 'Draft discarded.';
+        status.textContent = '';
+      });
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const draft = drafts.get(passageId);
+        if (!draft?.note.trim() || fieldset.disabled) return;
+        fieldset.disabled = true;
+        try {
+          const response = await fetch('/_slate/events', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'document.note', data: draft }),
+          });
+          if (response.status !== 201) throw new Error();
+          clearDraft();
+          const message = 'Note sent on “' + draft.heading + '”.';
+          if (removed) receipt.textContent = message;
+          else status.textContent = message;
+        } catch {
+          status.textContent = 'Could not confirm delivery. Your draft is still here.';
+        } finally {
+          fieldset.disabled = false;
+        }
+      });
+    }
+
+    const passages = [...article.querySelectorAll('section[id]')];
+    const currentIds = new Set(passages.map(section => section.id));
+    for (const section of passages) addEditor(section, section.id);
+    for (const draft of drafts.values()) {
+      if (currentIds.has(draft.passageId)) continue;
+      earlier.hidden = false;
+      const section = document.createElement('section');
+      const heading = document.createElement('h3');
+      const text = document.createElement('p');
+      heading.textContent = draft.heading;
+      text.textContent = draft.quote;
+      section.append(heading, text);
+      earlier.append(section);
+      addEditor(section, draft.passageId, true);
+    }
+  </script>
+</body>
+</html>
