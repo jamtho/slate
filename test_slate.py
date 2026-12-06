@@ -7,7 +7,9 @@ import tempfile
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 
+import listener
 import slate
 
 
@@ -98,3 +100,34 @@ class SlateTest(unittest.TestCase):
         for headers in ({"Content-Type": "text/plain"}, {"Sec-Fetch-Site": "cross-site"}):
             self.assertEqual(self.request("POST", "/_slate/events", {"type": "test"}, headers)[0], 400)
         self.assertEqual(self.inbox(), [])
+
+    def test_listener_retries_and_checkpoints_only_the_queued_batch(self):
+        thread = "slate-test"
+        self.request("POST", "/_slate/events", {"type": "selection", "data": "browser content"})
+        with patch("listener.subprocess.run", side_effect=subprocess.CalledProcessError(1, ["codex"])):
+            with self.assertRaisesRegex(RuntimeError, "exited with status 1"):
+                listener.listen(self.db, thread, once=True)
+
+        def while_queueing(command, **kwargs):
+            self.assertEqual(command[:5], ["codex", "queue", "--thread", thread, "--resume"])
+            message = command[command.index("--message") + 1]
+            self.assertIn("--after 0 --through 1", message)
+            self.assertNotIn("browser content", message)
+            self.request("POST", "/_slate/events", {"type": "second"})
+
+        with patch("listener.subprocess.run", side_effect=while_queueing):
+            listener.listen(self.db, thread, once=True)
+        with patch("listener.subprocess.run") as queue:
+            listener.listen(self.db, thread, once=True)
+            listener.listen(self.db, thread, once=True)
+            queue.assert_called_once()
+            self.assertIn("--after 1 --through 2", queue.call_args.args[0][-1])
+        result = subprocess.check_output([sys.executable, slate.__file__, "--db", str(self.db),
+                                          "events", "--after", "0", "--through", "1"], text=True)
+        self.assertEqual(json.loads(result)["type"], "selection")
+
+    def test_overlapping_listeners_are_excluded(self):
+        with listener.listener_lock(self.db):
+            with self.assertRaisesRegex(ValueError, "already running"):
+                listener.listen(self.db, "slate-test", once=True)
+        listener.listen(self.db, "slate-test", once=True)

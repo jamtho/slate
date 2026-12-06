@@ -21,6 +21,8 @@ python3 slate.py events --follow
 
 To revise the app, edit your source directory and run `python3 slate.py publish path/to/app` again. The server and URL stay in place. Foreground pages check for a revision every 1.5 seconds and when they become visible. Restarting the process with `python3 slate.py serve` reopens the last publication, state, and inbox.
 
+For an example revision, publish `examples/colour-mix` while the colour study is open. It pairs Lapis and Clay, the first two colours sent from the original study. Adjusting the blend updates the shared state. **Send mix to agent** records the proportions and resulting sRGB colour in one event.
+
 ## Build an app
 
 Include an `index.html` at the root of your directory. Use normal relative or root-relative asset URLs. Slate adds a small same-origin reload script to HTML responses. Each publish replaces the entire file set in one transaction. If a publish fails, the previous app stays available. A revision reloads the document, so save any state the next revision should restore.
@@ -41,7 +43,25 @@ await fetch('/_slate/events', {
 });
 ```
 
-The agent can read the inbox once with `python3 slate.py events`, or resume with `python3 slate.py events --after 42 --follow`. Each output line contains the ID, UTC timestamp, type, and data. Reads are repeatable. A running consumer can react to events as they arrive. Starting a new conversation turn requires integration with the agent's harness.
+The agent can read the inbox once with `python3 slate.py events`, or resume with `python3 slate.py events --after 42 --follow`. Each output line contains the ID, UTC timestamp, type, and data. Reads are repeatable.
+
+## Deliver events to a Codex session
+
+On a POSIX host with a Codex CLI that supports `codex queue`, run the listener where it can open the Slate database and reach the app server that owns the thread.
+
+```sh
+python3 slate.py listen --thread "$CODEX_THREAD_ID"
+```
+
+The listener groups pending event IDs into a notification, queues it for that thread, and asks Codex to resume it. The notification includes a command to read just that batch from the inbox. The agent chooses whether and how to revise the app.
+
+If the session belongs to a remote app server, use its host-provisioned connection. This example reads the endpoint from `SLATE_CODEX_REMOTE` and the bearer token from `SLATE_CODEX_TOKEN`.
+
+```sh
+python3 slate.py listen --thread "$CODEX_THREAD_ID" --remote "$SLATE_CODEX_REMOTE" --remote-auth-token-env SLATE_CODEX_TOKEN
+```
+
+The agent receiving the message needs access to the worker paths in the read command. Use `--once` to try a pending batch and exit. On success the listener saves the last queued ID per thread in SQLite. An unsuccessful queue leaves the batch pending. The continuous listener retries with backoff. Codex can accept a message even when it cannot immediately resume a turn. A crash between queue acceptance and saving the ID can repeat a notification; its event IDs stay the same.
 
 ## Storage and hosting
 

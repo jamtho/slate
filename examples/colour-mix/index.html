@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lapis &amp; Clay · Slate</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>Slate</header>
+  <main>
+    <h1>Lapis <i>&amp;</i> Clay</h1>
+    <figure>
+      <div class="swatches" aria-hidden="true">
+        <div class="lapis"></div><div class="mixture"></div><div class="clay"></div>
+      </div>
+      <figcaption>
+        <span>Lapis <code>#365E97</code></span>
+        <span>Mix <code id="hex">#725D6D</code></span>
+        <span>Clay <code>#AD5B42</code></span>
+      </figcaption>
+    </figure>
+    <div class="controls">
+      <div class="blend">
+        <label for="ratio">Blend</label>
+        <output for="ratio" id="amounts">50% Lapis · 50% Clay</output>
+        <input id="ratio" type="range" min="0" max="100" step="1" value="50" disabled>
+      </div>
+      <button id="send" disabled>Send mix to agent</button>
+    </div>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

@@ -5,11 +5,14 @@ from contextlib import closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
+import os
 from pathlib import Path
 import sqlite3
 import sys
 import time
 from urllib.parse import unquote
+
+from listener import listen
 
 
 DEFAULT_DB = Path.home() / ".local/state/slate/slate.db"
@@ -186,11 +189,13 @@ class Handler(BaseHTTPRequestHandler):
         self.json_reply(201, {"id": event_id})
 
 
-def read_events(database, after, follow):
+def read_events(database, after, follow, through=None):
     while True:
         with connect(database) as db:
-            rows = db.execute("SELECT id, utc, type, data FROM events WHERE id > ? ORDER BY id LIMIT 100",
-                              (after,)).fetchall()
+            rows = db.execute("""
+                SELECT id, utc, type, data FROM events
+                WHERE id > ? AND (? IS NULL OR id <= ?) ORDER BY id LIMIT 100
+            """, (after, through, through)).fetchall()
         for after, utc, kind, data in rows:
             print(json.dumps({"id": after, "utc": utc, "type": kind, "data": json.loads(data)}), flush=True)
         if rows:
@@ -210,13 +215,22 @@ def main():
     publication.add_argument("directory", type=Path)
     events = commands.add_parser("events", help="read the event inbox as JSON lines")
     events.add_argument("--after", type=int, default=0, metavar="ID")
-    events.add_argument("--follow", action="store_true", help="keep reading as new events arrive")
+    bounds = events.add_mutually_exclusive_group()
+    bounds.add_argument("--follow", action="store_true", help="keep reading as new events arrive")
+    bounds.add_argument("--through", type=int, metavar="ID", help="read through this event ID, inclusive")
+    listener = commands.add_parser("listen", help="queue new inbox notifications for the owning Codex thread")
+    listener.add_argument("--thread", default=os.environ.get("CODEX_THREAD_ID"), help="defaults to CODEX_THREAD_ID")
+    listener.add_argument("--remote", help="owning Codex app-server address (default: local Codex daemon)")
+    listener.add_argument("--remote-auth-token-env", help="name of a host-provisioned token variable")
+    listener.add_argument("--once", action="store_true", help="forward the pending batch and exit")
     args = parser.parse_args()
     initialize(args.db)
     if args.command == "publish":
         print(f"Published revision {publish(args.db, args.directory)}")
     elif args.command == "events":
-        read_events(args.db, args.after, args.follow)
+        read_events(args.db, args.after, args.follow, args.through)
+    elif args.command == "listen":
+        listen(args.db, args.thread, args.remote, args.remote_auth_token_env, args.once)
     else:
         with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
             server.database = args.db
@@ -229,5 +243,5 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         pass
-    except (OSError, ValueError, sqlite3.Error) as error:
+    except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
         sys.exit(str(error))
